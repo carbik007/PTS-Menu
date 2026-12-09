@@ -5,6 +5,8 @@ import android.content.Context
 import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Bundle
+import com.google.firebase.FirebaseApp
+import com.google.firebase.remoteconfig.FirebaseRemoteConfig
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -70,6 +72,42 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme(colorScheme = lightColorScheme(primary = PtsBlue, secondary = StarGold)) {
+                var availableVersion by remember { mutableStateOf<Long?>(null) }
+                LaunchedEffect(Unit) {
+                    if (FirebaseApp.getApps(this@MainActivity).isNotEmpty()) {
+                        val config = FirebaseRemoteConfig.getInstance()
+                        config.fetchAndActivate().addOnCompleteListener(this@MainActivity) {
+                            val latest = config.getLong("pts_menu_latest_version_code")
+                            if (latest > BuildConfig.VERSION_CODE &&
+                                latest > getPreferences(MODE_PRIVATE).getLong("dismissed_update", 0L)
+                            ) {
+                                availableVersion = latest
+                            }
+                        }
+                    }
+                }
+                availableVersion?.let { latest ->
+                    val dismiss = {
+                        getPreferences(MODE_PRIVATE).edit().putLong("dismissed_update", latest).apply()
+                        availableVersion = null
+                    }
+                    AlertDialog(
+                        onDismissRequest = dismiss,
+                        title = { Text("Nová verze PTS Menu") },
+                        text = { Text("Aktualizaci stáhnete na GitHubu po přihlášení k účtu s přístupem k projektu.") },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(
+                                    "https://github.com/carbik007/PTS-Menu/releases/latest"
+                                )))
+                                availableVersion = null
+                            }) { Text("Otevřít GitHub") }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = dismiss) { Text("Přeskočit tuto verzi") }
+                        }
+                    )
+                }
                 val vm: MenuViewModel = viewModel()
                 val state by vm.state.collectAsStateWithLifecycle()
                 val prefs = remember { getSharedPreferences("pts_menu", MODE_PRIVATE) }
