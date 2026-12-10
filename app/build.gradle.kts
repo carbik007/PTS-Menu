@@ -16,8 +16,8 @@ android {
         applicationId = "cz.ptsndt.menu"
         minSdk = 23
         targetSdk = 35
-        versionCode = 14
-        versionName = "1.0.13"
+        versionCode = 15
+        versionName = "1.0.14"
     }
 
     buildFeatures {
@@ -47,6 +47,5 @@ dependencies {
 
     implementation(platform("com.google.firebase:firebase-bom:34.19.0"))
     implementation("com.google.firebase:firebase-auth")
-    implementation("com.google.firebase:firebase-config")
     implementation("com.google.firebase:firebase-firestore")
 }
